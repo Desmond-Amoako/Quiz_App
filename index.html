@@ -230,6 +230,7 @@
 
         let currentIndex = 0;
         let score = 0;
+        const userAnswers = new Array(questions.length).fill(null);
 
         const qCounter = document.getElementById('question-counter');
         const currentQuestion = document.getElementById('current-question');
@@ -244,7 +245,7 @@
             q.options.forEach((opt, i) => {
                 html += `<div class="option"><label><input type="radio" name="option" value="${i}"> ${opt}</label></div>`;
             });
-            html += `</div><div class="explanation" id="explanation" style="display:none;"></div>`;
+            html += `</div>`;
             currentQuestion.innerHTML = html;
             feedback.style.display = 'none';
             checkBtn.disabled = false;
@@ -264,24 +265,11 @@
                 feedback.style.display = 'block';
                 return;
             }
+            // Hide any previous feedback and record the user's answer without revealing correctness
+            feedback.style.display = 'none';
+            userAnswers[currentIndex] = sel;
             const q = questions[currentIndex];
-            if (sel === q.answer) {
-                score += 1;
-                feedback.textContent = 'Correct!';
-                feedback.className = 'correct-feedback';
-                const optionEl = document.querySelectorAll('.option')[sel];
-                if (optionEl) optionEl.classList.add('correct-option');
-            } else {
-                feedback.textContent = 'Incorrect.';
-                feedback.className = 'incorrect-feedback';
-                const optionEl = document.querySelectorAll('.option')[sel];
-                if (optionEl) optionEl.classList.add('incorrect-option');
-                const correctEl = document.querySelectorAll('.option')[q.answer];
-                if (correctEl) correctEl.classList.add('correct-option');
-            }
-            feedback.style.display = 'block';
-            const exp = document.getElementById('explanation');
-            if (exp) { exp.style.display = 'block'; exp.textContent = q.explanation || ''; }
+            if (sel === q.answer) score += 1;
             document.querySelectorAll('.option').forEach(o => o.classList.add('disabled-option'));
             checkBtn.disabled = true;
             nextBtn.disabled = false;
@@ -290,14 +278,32 @@
         function nextQuestion() {
             currentIndex++;
             if (currentIndex >= questions.length) {
-                qCounter.textContent = 'Quiz complete';
-                const percent = Math.round((score / questions.length) * 100);
-                currentQuestion.innerHTML = `<div class="question">You finished the quiz.</div><div class="explanation">Your score: ${score} / ${questions.length} (${percent}%)</div>`;
-                nextBtn.disabled = true;
-                checkBtn.disabled = true;
+                showResults();
                 return;
             }
             renderQuestion();
+        }
+
+        function showResults() {
+            qCounter.textContent = 'Quiz complete';
+            const percent = Math.round((score / questions.length) * 100);
+            let html = `<div class="question">You finished the quiz.</div><div class="explanation">Your score: ${score} / ${questions.length} (${percent}%)</div><hr>`;
+            questions.forEach((q, i) => {
+                html += `<div class="question">${i + 1}. ${q.question}</div><div class="options">`;
+                q.options.forEach((opt, idx) => {
+                    let classes = '';
+                    if (idx === q.answer) classes = 'option correct-option';
+                    else if (userAnswers[i] === idx && userAnswers[i] !== q.answer) classes = 'option incorrect-option';
+                    else classes = 'option';
+                    html += `<div class="${classes}"><label>${opt}</label></div>`;
+                });
+                html += `</div><div class="explanation">Your answer: ${userAnswers[i] === null ? 'No answer' : q.options[userAnswers[i]]}</div>`;
+                html += `<div class="explanation">Correct answer: ${q.options[q.answer]}</div>`;
+                html += `<div class="explanation">Explanation: ${q.explanation || ''}</div><hr>`;
+            });
+            currentQuestion.innerHTML = html;
+            nextBtn.disabled = true;
+            checkBtn.disabled = true;
         }
 
         renderQuestion();
